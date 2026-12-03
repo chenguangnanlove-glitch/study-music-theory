@@ -1,0 +1,7 @@
+简乐 v1.1 · 初级C / 中级B / 高级A
+2026-12-03
+Advanced release: advanced-15
+17 + 18 + 23 = 58 skills, 5 + 7 + 9 = 21 modules
+10 automated test files pass; advanced 7360 deterministic generated questions
+Browser: 390px iframe layout, grade switching, score choices, feedback, piano playback state, refresh/resume, legacy C/B records.
+External Cloudflare production has NOT been updated by this package build.

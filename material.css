@@ -128,3 +128,24 @@
 .practice-extras span{font-size:15px;color:var(--on-surface);line-height:1.5}
 .practice-extras small{font-size:14px;color:var(--on-surface-variant);line-height:1.5}
 @media(max-width:620px){.practice-skill{min-height:56px;padding:14px 16px}.practice-resume{padding:14px 15px}.practice-options .field .chip{min-width:64px}}
+
+/* Advanced A: retain the existing three-tab Material layout. */
+.level-switch button{min-width:0;padding-left:10px;padding-right:10px}
+.score-key{font-size:14px;font-weight:600;color:var(--on-surface-variant);margin:10px 0}
+.number-score{width:100%;padding:14px 12px;color:var(--on-surface);text-align:left}
+.number-key{display:block;font-size:14px;font-weight:500;color:var(--on-surface-variant);margin-bottom:12px}
+.number-notes{display:flex;justify-content:space-evenly;gap:12px;min-height:82px;align-items:center}
+.number-note{display:grid;grid-template-rows:18px 37px 18px;min-width:24px;text-align:center;font-size:29px;line-height:37px;font-family:ui-serif,Georgia,serif}
+.number-dots{font-size:16px;line-height:18px;letter-spacing:2px}.number-dots.top{align-self:end}
+.option:has(.number-score){position:relative;align-items:center;min-height:140px}.option:has(.number-score) .option-letter{position:absolute;left:16px;top:13px}
+.chord-strip{display:grid;grid-template-columns:repeat(4,minmax(145px,1fr));overflow-x:auto;gap:6px;margin:12px 0 18px;padding-bottom:8px}
+.chord-strip-item{text-align:center;border-radius:12px;background:var(--surface-container-low);padding:4px 0 9px;font-size:14px;color:var(--on-surface-variant)}
+.chord-strip-item .score-scroll{margin:0}.chord-strip-item .staff{min-height:110px}.chord-strip:has(>.chord-strip-item:last-child:nth-child(2)){grid-template-columns:repeat(2,minmax(145px,1fr))}
+@media(max-width:380px){.level-switch button{font-size:14px;padding-left:6px;padding-right:6px}.number-notes{gap:8px}.number-note{font-size:26px}}
+
+.chord-strip-item.is-playing{background:var(--primary-container);color:var(--on-primary-container)}
+.q-card .score-option:has(.number-score) .option-letter{position:static;grid-column:1;align-self:center}
+.q-card .score-option .number-score{grid-column:2;min-width:0;padding:4px 0}
+.q-card .score-option:has(.number-score) .option-indicator{grid-column:3}
+.q-card .score-option .number-key{display:none}
+.q-card .score-option .number-notes{gap:8px;min-height:82px}

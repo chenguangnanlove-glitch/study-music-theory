@@ -1,5 +1,5 @@
-import {chordFeedback} from './chord-feedback.js?v=unified-12';
-import {explanation,pitchName} from './course.js?v=unified-12';
+import {chordFeedback} from './chord-feedback.js?v=advanced-15';
+import {explanation,pitchName} from './course.js?v=advanced-15';
 export function briefFeedback(q,choice){
  if(!choice||choice===q.correct)return '';
  const chord=chordFeedback(q,choice);if(chord)return chord;

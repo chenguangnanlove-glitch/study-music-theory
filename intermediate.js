@@ -1,5 +1,5 @@
-import {note,rng,shuffle,LETTERS,pitchName} from './theory.js?v=unified-12';
-import {KEYS,naturalScale,pitchClass} from './curriculum.js?v=unified-12';
+import {note,rng,shuffle,LETTERS,pitchName} from './theory.js?v=advanced-15';
+import {KEYS,naturalScale,pitchClass} from './curriculum.js?v=advanced-15';
 export const GROUPS=[
  {id:'b-chords',title:'三和弦及转位',icon:'interval',skills:['b-triad','b-inversion','b-build','b-chord-ear']},
  {id:'b-minor',title:'和声与旋律小调',icon:'keys',skills:['b-harmonic','b-melodic']},

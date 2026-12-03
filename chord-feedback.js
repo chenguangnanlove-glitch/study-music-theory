@@ -1,5 +1,5 @@
-import {TRIADS,INVERSIONS} from './intermediate.js?v=unified-12';
-import {pitchClass} from './curriculum.js?v=unified-12';
+import {TRIADS,INVERSIONS} from './intermediate.js?v=advanced-15';
+import {pitchClass} from './curriculum.js?v=advanced-15';
 const skills=['b-triad','b-build','b-chord-ear','b-inversion'];
 export const isChordSample=q=>skills.includes(q?.skill);
 export function chordFeedback(q,choice){
