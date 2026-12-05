@@ -1,0 +1,83 @@
+/* 简乐 · 「安装到桌面」入口样式
+   只补充 install.js 用到的几个类，复用页面既有的配色变量与圆角。 */
+
+.install-group {
+  margin-top: -6px;
+}
+
+.install-row .row-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.install-row .install-sub {
+  font-weight: 400;
+  color: var(--on-surface-variant, #5a6068);
+}
+
+.install-row:hover .row-icon {
+  color: var(--primary, #2d66ad);
+}
+
+/* 说明弹层 */
+dialog.install-guide {
+  border: 0;
+  border-radius: 22px;
+  padding: 26px 24px 20px;
+  max-width: min(420px, 88vw);
+  width: 100%;
+  margin: auto;
+  background: var(--surface, #fff);
+  color: inherit;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .24);
+}
+
+dialog.install-guide::backdrop {
+  background: rgba(20, 26, 38, .42);
+}
+
+dialog.install-guide h2 {
+  margin: 0 0 16px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.install-steps {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.install-steps li {
+  padding-left: 2px;
+}
+
+.install-note {
+  margin: 0 0 18px;
+  color: var(--on-surface-variant, #5a6068);
+  line-height: 1.6;
+}
+
+dialog.install-guide .primary {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.install-later {
+  display: block;
+  margin: 0 auto;
+  background: none;
+  border: 0;
+  color: var(--on-surface-variant, #6b7078);
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+/* 桌面宽屏时这个入口也有意义（Chrome 桌面版可安装），不做隐藏。 */

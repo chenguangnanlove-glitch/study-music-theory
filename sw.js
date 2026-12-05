@@ -1,7 +1,7 @@
 // 简乐 · 乐理学习 —— Service Worker
 // 换版本号即可让所有设备重新拉取（改网页后必须 +1）。
 const PREFIX = 'jianle:';
-const VERSION = PREFIX + '1';
+const VERSION = PREFIX + '3';
 const FILES = [
   "advanced.js",
   "app.js",
@@ -61,6 +61,8 @@ const FILES = [
   "icon-192.png",
   "icon-512.png",
   "index.html",
+  "install.css",
+  "install.js",
   "intermediate.js",
   "interval-app.js",
   "interval.css",
