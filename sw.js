@@ -1,8 +1,12 @@
 // 简乐 · 乐理学习 —— Service Worker
 // 换版本号即可让所有设备重新拉取（改网页后必须 +1）。
-const PREFIX = 'jianle:';
-const VERSION = PREFIX + '3';
+const PREFIX = "jianle:";
+const VERSION = PREFIX + "review-3";
 const FILES = [
+  "review.css",
+  "review.js",
+  "review-ui.js",
+  "manifest.webmanifest",
   "advanced.js",
   "app.js",
   "assets/fonts/Bravura.woff2",
@@ -72,63 +76,77 @@ const FILES = [
   "progress.js",
   "run-clock.js",
   "style.css",
-  "theory.js"
+  "theory.js",
 ];
 
-self.addEventListener('install', event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(VERSION);
-    // 逐个预缓存：单个资源失败不至于让整个安装失败，
-    // 但失败项会留在控制台里，便于排查。
-    const results = await Promise.allSettled(
-      FILES.map(path => cache.add(new Request(path, {cache: 'reload'})))
-    );
-    const failed = FILES.filter((_, i) => results[i].status === 'rejected');
-    if (failed.length) console.warn('[简乐] 预缓存失败：', failed);
-    await self.skipWaiting();
-  })());
-});
+function valid(path, response) {
+  if (!response.ok || response.status === 206) return false;
+  const type = response.headers.get("content-type") || "";
+  return path.endsWith(".html")
+    ? type.includes("text/html")
+    : !type.includes("text/html");
+}
 
-self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(
-      keys.filter(k => k.startsWith(PREFIX) && k !== VERSION).map(k => caches.delete(k))
-    );
-    await self.clients.claim();
-  })());
-});
-
-self.addEventListener('fetch', event => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-
-  // Range 请求交给网络：音源拖动进度条要靠它，缓存整段反而会出错
-  if (req.headers.has('range')) return;
-
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-
-  // 资源引用带 ?v=advanced-15 之类的版本参数，按路径匹配缓存
-  let path = url.pathname.slice(1);
-  if (path === '' ) path = 'index.html';
-
-  if (!FILES.includes(path)) return;
-
-  event.respondWith((async () => {
-    const cache = await caches.open(VERSION);
-    const hit = await cache.match(path);
-    if (hit) return hit;
-    try {
-      const res = await fetch(req);
-      return res;
-    } catch (err) {
-      // 导航请求离线兜底
-      if (req.mode === 'navigate') {
-        const fallback = await cache.match('index.html');
-        if (fallback) return fallback;
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(VERSION);
+      const core = FILES.filter(
+        (path) =>
+          !path.endsWith(".webp") &&
+          !path.endsWith(".txt") &&
+          !path.endsWith(".md"),
+      );
+      const results = await Promise.allSettled(
+        core.map(async (path) => {
+          const res = await fetch(path, { cache: "reload" });
+          if (!valid(path, res)) throw Error(path);
+          await cache.put(path, res);
+        }),
+      );
+      if (results.some((r) => r.status === "rejected")) {
+        await caches.delete(VERSION);
+        throw Error("资源未就绪，保留原版本");
       }
-      throw err;
-    }
-  })());
+      await Promise.allSettled(
+        FILES.filter((path) => !core.includes(path)).map((path) =>
+          cache.add(path),
+        ),
+      );
+    })(),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((k) => k.startsWith(PREFIX) && k !== VERSION)
+          .map((k) => caches.delete(k)),
+      );
+      await self.clients.claim();
+    })(),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET" || request.headers.has("range")) return;
+  const scope = self.registration.scope;
+  if (!request.url.startsWith(scope)) return;
+  const path = request.url.slice(scope.length).split("?")[0] || "index.html";
+  if (!FILES.includes(path)) return;
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(VERSION);
+      const cached = await cache.match(path);
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (valid(path, response))
+        await cache.put(path, response.clone()).catch(() => {});
+      return response;
+    })(),
+  );
 });
