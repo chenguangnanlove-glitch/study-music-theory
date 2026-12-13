@@ -1,23 +1,4 @@
-// 简乐 · 「安装到桌面」入口
-//
-// 这段代码解决的正是「网页里显示下载、装好之后不再显示」这件事。
-// 判断依据有四层，任何一层命中就不再提示安装：
-//
-//   1. display-mode: standalone  —— 从桌面图标打开时为 true（安卓/桌面 Chrome）
-//   2. display-mode: window-controls-overlay / minimal-ui —— 桌面已安装窗口
-//   3. navigator.standalone      —— iOS 添加到主屏幕后为 true
-//   4. appinstalled 事件         —— 本次会话里刚装完，立即隐藏
-//
-// 安装入口本身：
-//   - Chrome / Edge：监听 beforeinstallprompt，拿到事件后才能一键安装。
-//     这个事件浏览器只在「尚未安装」时派发，装过之后永远不触发 ——
-//     这就是「桌面版不会再显示下载」的底层原因。
-//   - iOS Safari：没有 beforeinstallprompt，只能给手动指引。
-//   - 其他浏览器：给浏览器菜单的操作说明。
-//
-// 另外完全不侵入 interval-app.js：用 MutationObserver 等「我的」页面渲染完，
-// 再把入口插进去。主程序的渲染逻辑一行都不用改。
-
+// 简乐 · 使用说明提供固定入口，「我的」按需显示安装提示。
 (() => {
   'use strict';
 
@@ -48,7 +29,6 @@
                                navigator.maxTouchPoints > 1 &&
                                !/Chrome\/|Chromium\/|Edg\//.test(ua);
   const isIOS = /iPad|iPhone|iPod/.test(ua) || looksLikeIPadDesktop;
-  // iOS 上只有 Safari 支持添加到主屏幕；Chrome/Firefox/Edge 的 iOS 版不行
   const isIOSSafari = isIOS && /Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|MicroMessenger/.test(ua);
   const isWeChat = /MicroMessenger/i.test(ua);
   const isAndroid = /Android/i.test(ua);
@@ -84,7 +64,7 @@
     // beforeinstallprompt，导致微信里错误地出现安装入口。
 
     if (isStandalone() || justInstalled) return false;          // 已经是独立 App
-    if (localStorage.getItem(STORAGE_HIDE) === '1') return false; // 用户选了「不再提示」
+    try { if (localStorage.getItem(STORAGE_HIDE) === '1') return false; } catch {}
     if (isWeChat) return false;                                  // 微信里装不了
 
     if (deferredPrompt) return true;   // Chrome/Edge 判定可安装，能一键装
@@ -102,7 +82,7 @@
   const ICON_DOWNLOAD = '<svg class="ui-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" focusable="false"><path d="M12 16 7 11l1.4-1.4L11 12.2V4h2v8.2l2.6-2.6L17 11l-5 5Zm-6 3v-2h12v2H6Z"/></svg>';
   const ICON_CHEVRON = '<svg class="ui-icon row-chevron" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true" focusable="false"><path d="M9.4 6.4 15 12l-5.6 5.6L8 16.2 12.2 12 8 7.8z"/></svg>';
 
-  function buildEntry() {
+  function buildEntry(inHelp) {
     const wrap = document.createElement('div');
     wrap.className = 'menu-group install-group';
     wrap.id = 'install-entry';
@@ -111,6 +91,13 @@
     btn.className = 'menu-row install-row';
     btn.type = 'button';
     btn.setAttribute('data-act', 'install-app');
+    if (inHelp) {
+      wrap.classList.add('help-install');
+      btn.innerHTML = ICON_DOWNLOAD + '<span>安装到手机桌面</span>';
+      btn.addEventListener('click', onInstallClick);
+      wrap.appendChild(btn);
+      return wrap;
+    }
     btn.innerHTML =
       '<span class="row-icon">' + ICON_DOWNLOAD + '</span>' +
       '<span class="row-copy">安装到桌面' +
@@ -128,108 +115,90 @@
     if (el) el.remove();
   }
 
-  /** 「我的」页面渲染完后把入口挂上去 */
   function injectEntry() {
-    const view = document.querySelector('.view-mine');
-    if (!view) { removeEntry(); return; }
-
-    if (!shouldShow()) { removeEntry(); return; }
-    if (document.getElementById('install-entry')) return; // 已经在
-
-    // 挂在最后一个 menu-group 之后，视觉上和其它设置项并列
-    const groups = view.querySelectorAll('.menu-group');
-    const entry = buildEntry();
-    if (groups.length) {
-      groups[groups.length - 1].after(entry);
-    } else {
-      view.appendChild(entry);
+    const help = document.querySelector('.view-help .help-content');
+    const mine = document.querySelector('.view-mine');
+    if (isStandalone() || justInstalled) {
+      removeEntry();
+      return;
     }
+    if (help) {
+      if (!document.getElementById('install-entry')) help.before(buildEntry(true));
+      return;
+    }
+    if (!mine || !shouldShow()) {
+      removeEntry();
+      return;
+    }
+    if (!document.getElementById('install-entry')) mine.appendChild(buildEntry(false));
   }
 
-  // ---------- 点击行为 ----------
-
+  let prompting = false;
   async function onInstallClick() {
-    // 1) Chrome / Edge：能直接弹安装框
-    if (deferredPrompt) {
+    if (prompting || justInstalled || isStandalone()) return;
+    if (deferredPrompt && !isWeChat) {
       const prompt = deferredPrompt;
       deferredPrompt = null;
+      prompting = true;
       try {
-        prompt.prompt();
-        const { outcome } = await prompt.userChoice;
-        if (outcome === 'accepted') {
-          justInstalled = true;
-          removeEntry();
-        } else {
-          // 用户取消了：本次会话先不打扰，下次打开还会出现
-          deferredPrompt = prompt;
-        }
-      } catch (err) {
-        toast('安装没能完成，可以刷新页面再试一次。');
+        const result = await prompt.prompt();
+        const choice = result || await prompt.userChoice;
+        if (choice.outcome === 'accepted') justInstalled = true;
+        return;
+      } catch {
+        // A consumed or expired browser prompt falls back to manual steps.
+      } finally {
+        prompting = false;
+        scheduleRefresh();
       }
-      return;
     }
-
-    // 2) iOS Safari：给手动步骤
-    if (isIOSSafari) {
-      openGuide({
-        title: '添加到主屏幕',
-        steps: [
-          '点底部中间的「分享」按钮（方框带向上箭头）',
-          '在列表里往下滑，选「添加到主屏幕」',
-          '右上角点「添加」',
-        ],
-        note: '必须用 Safari 打开。微信里打开的话，请点右上角「…」→「在 Safari 中打开」。',
-      });
-      return;
+    if (isWeChat) {
+      openGuide('先用浏览器打开', [
+        '点微信右上角的「…」。',
+        isIOS ? '选择「在 Safari 中打开」。' : '选择「在浏览器打开」，建议使用 Chrome。',
+        '进入「我的」→「使用说明」，点「安装到手机桌面」。'
+      ]);
+    } else if (isIOS) {
+      const steps = ['点「分享」，选择「添加到主屏幕」。', '如有「作为网页 App 打开」，请开启，再点「添加」。'];
+      if (!isIOSSafari) steps.unshift('用 Safari 打开当前网址。');
+      openGuide('添加到主屏幕', steps);
+    } else if (isAndroid) {
+      openGuide('安装到手机桌面', [
+        '用 Chrome 打开简乐，点右上角的「⋮」。',
+        '选择「添加到主屏幕」或「安装应用」。',
+        '按提示点「安装」或「添加」。'
+      ]);
+    } else {
+      openGuide('安装到手机桌面', [
+        '用手机浏览器打开 study-music-theory.pages.dev。',
+        '安卓手机点 Chrome 菜单，选择「添加到主屏幕」或「安装应用」。',
+        'iPhone 点 Safari 的「分享」，选择「添加到主屏幕」。'
+      ]);
     }
-
-    // 3) 其他浏览器：给菜单路径
-    openGuide({
-      title: '安装到桌面',
-      steps: [
-        isAndroid
-          ? '点浏览器右上角「⋮」'
-          : '点浏览器右上角的菜单按钮',
-        '选「安装应用」或「添加到主屏幕」',
-        '确认后，桌面会出现「简乐」图标',
-      ],
-      note: '如果菜单里没有这一项，说明这个浏览器不支持。安卓请用 Chrome，iPhone 请用 Safari。',
-    });
   }
 
-  function toast(msg) {
-    // 与主程序 toast() 保持同一机制：直接切 display，不用 class
-    const el = document.querySelector('#toast');
-    if (!el) return;
-    el.textContent = msg;
-    el.style.display = 'block';
-    clearTimeout(window.toastTimer);
-    window.toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2800);
-  }
-
-  /** 通用说明弹层，复用页面既有的 dialog 样式 */
-  function openGuide({ title, steps, note }) {
+  function openGuide(title, steps) {
     document.getElementById('install-guide')?.remove();
-
     const dlg = document.createElement('dialog');
     dlg.id = 'install-guide';
     dlg.className = 'install-guide';
+    dlg.setAttribute('aria-labelledby', 'install-title');
     dlg.innerHTML =
-      '<h2>' + title + '</h2>' +
+      '<h2 id="install-title">' + title + '</h2>' +
       '<ol class="install-steps">' + steps.map(s => '<li>' + s + '</li>').join('') + '</ol>' +
-      (note ? '<p class="tiny install-note">' + note + '</p>' : '') +
-      '<button class="primary" type="button" data-close>知道了</button>' +
-      '<button class="tiny install-later" type="button" data-hide>不再提示</button>';
-
+      '<button class="primary" type="button" data-close>知道了</button>';
+    if (document.querySelector('.view-mine')) {
+      dlg.insertAdjacentHTML('beforeend','<button class="tiny install-later" type="button" data-hide>不再提示</button>');
+    }
     dlg.addEventListener('click', (e) => {
-      if (e.target.hasAttribute('data-close') || e.target === dlg) dlg.close();
       if (e.target.hasAttribute('data-hide')) {
         try { localStorage.setItem(STORAGE_HIDE, '1'); } catch {}
-        dlg.close();
         removeEntry();
-      }
+      } else if (!e.target.hasAttribute('data-close') && e.target !== dlg) return;
+      if (typeof dlg.close === 'function') dlg.close();
+      else dlg.remove();
     });
-
+    dlg.addEventListener('close', () => dlg.remove());
     document.body.appendChild(dlg);
     if (typeof dlg.showModal === 'function') dlg.showModal();
     else dlg.setAttribute('open', '');

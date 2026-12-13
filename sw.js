@@ -1,7 +1,7 @@
 // 简乐 · 乐理学习 —— Service Worker
 // 换版本号即可让所有设备重新拉取（改网页后必须 +1）。
 const PREFIX = "jianle:";
-const VERSION = PREFIX + "review-3";
+const VERSION = PREFIX + "desktop-4";
 const FILES = [
   "review.css",
   "review.js",

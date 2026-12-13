@@ -81,3 +81,26 @@ dialog.install-guide .primary {
 }
 
 /* 桌面宽屏时这个入口也有意义（Chrome 桌面版可安装），不做隐藏。 */
+
+.view-help .help-install {
+  margin: 6px 0 22px;
+  padding: 0;
+  background: transparent;
+}
+.view-help .help-install .install-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  width: 100%;
+  min-height: 52px;
+  border: none;
+  border-radius: 26px;
+  background: #e2edff;
+  color: #184f92;
+  font-size: 16px;
+  font-weight: 600;
+}
+.view-help .help-install .install-row:active { background: #cddfff; }
+dialog.install-guide { color: #182333; }
