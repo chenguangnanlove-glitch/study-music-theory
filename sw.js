@@ -1,7 +1,7 @@
 // 简乐 · 乐理学习 —— Service Worker
 // 换版本号即可让所有设备重新拉取（改网页后必须 +1）。
 const PREFIX = "jianle:";
-const VERSION = PREFIX + "desktop-4";
+const VERSION = PREFIX + "home-5";
 const FILES = [
   "review.css",
   "review.js",
@@ -87,6 +87,18 @@ function valid(path, response) {
     : !type.includes("text/html");
 }
 
+// Pages redirects index.html to the site root. A cached redirected response
+// cannot satisfy a navigation whose redirect mode is manual.
+const homeURL = self.registration.scope;
+function homeResponse(response) {
+  if (!response.redirected) return response;
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -99,9 +111,10 @@ self.addEventListener("install", (event) => {
       );
       const results = await Promise.allSettled(
         core.map(async (path) => {
-          const res = await fetch(path, { cache: "reload" });
+          const home = path === "index.html";
+          const res = await fetch(home ? homeURL : path, { cache: "reload" });
           if (!valid(path, res)) throw Error(path);
-          await cache.put(path, res);
+          await cache.put(path, home ? homeResponse(res) : res);
         }),
       );
       if (results.some((r) => r.status === "rejected")) {
@@ -113,6 +126,7 @@ self.addEventListener("install", (event) => {
           cache.add(path),
         ),
       );
+      await self.skipWaiting();
     })(),
   );
 });
@@ -142,8 +156,10 @@ self.addEventListener("fetch", (event) => {
     (async () => {
       const cache = await caches.open(VERSION);
       const cached = await cache.match(path);
-      if (cached) return cached;
-      const response = await fetch(request);
+      if (cached) return request.mode === "navigate" ? homeResponse(cached) : cached;
+      const response = path === "index.html"
+        ? homeResponse(await fetch(homeURL))
+        : await fetch(request);
       if (valid(path, response))
         await cache.put(path, response.clone()).catch(() => {});
       return response;

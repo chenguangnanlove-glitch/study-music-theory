@@ -3,7 +3,7 @@
   "name": "简乐 · 乐理学习",
   "short_name": "简乐",
   "description": "初级、中级、高级三个学习级别的乐理学习与练习，清晰五线谱与原声钢琴采样。",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
